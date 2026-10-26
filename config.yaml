@@ -1,0 +1,12 @@
+file:
+  type: csv
+  delimiter: ","
+  encoding: utf-8
+
+columns:
+  client_id:
+    required: true
+    nullable: false
+  age:
+    required: true
+    nullable: false
