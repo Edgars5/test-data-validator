@@ -7,6 +7,7 @@ from loaders.csv_loader import load_csv
 from validators.schema_check import check_schema
 from validators.null_check import check_nulls
 from validators.common import number_errors
+from validators.duplicate_check import check_duplicates
 from report.excel_report import write_report
 
 def run(data_path, config_path, out_dir="data/output"):
@@ -19,6 +20,7 @@ def run(data_path, config_path, out_dir="data/output"):
 
     errors, warnings = check_schema(df, columns_cfg)
     errors += check_nulls(df, columns_cfg)
+    errors += check_duplicates(df, columns_cfg)
 
     errors = number_errors(errors)
 

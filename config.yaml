@@ -1,12 +1,14 @@
 file:
   type: csv
-  delimiter: ","
+  delimiter: ";"
   encoding: utf-8
 
 columns:
   client_id:
     required: true
     nullable: false
+    unique: true
   age:
     required: true
     nullable: false
+    unique: false
