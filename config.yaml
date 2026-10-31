@@ -8,7 +8,9 @@ columns:
     required: true
     nullable: false
     unique: true
+    type: string
   age:
     required: true
     nullable: false
     unique: false
+    type: integer
