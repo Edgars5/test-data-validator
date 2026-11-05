@@ -10,6 +10,7 @@ from validators.common import number_errors
 from validators.duplicate_check import check_duplicates
 from report.excel_report import write_report
 from validators.type_check import check_types
+from validators.numeric_check import check_numeric
 
 
 def run(data_path, config_path, out_dir="data/output"):
@@ -24,6 +25,7 @@ def run(data_path, config_path, out_dir="data/output"):
     errors += check_nulls(df, columns_cfg)
     errors += check_duplicates(df, columns_cfg)
     errors += check_types(df, columns_cfg)
+    errors += check_numeric(df, columns_cfg)
 
     errors = number_errors(errors)
 

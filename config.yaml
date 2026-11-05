@@ -14,3 +14,5 @@ columns:
     nullable: false
     unique: false
     type: integer
+    min: 0
+    max: 120
