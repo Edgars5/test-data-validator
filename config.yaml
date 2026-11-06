@@ -9,6 +9,7 @@ columns:
     nullable: false
     unique: true
     type: string
+    regex: "^CL[0-9]{4}$"
   age:
     required: true
     nullable: false
