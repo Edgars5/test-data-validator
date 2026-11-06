@@ -12,6 +12,8 @@ from report.excel_report import write_report
 from validators.type_check import check_types
 from validators.numeric_check import check_numeric
 from validators.string_check import check_strings
+from validators.date_check import check_dates
+
 
 
 
@@ -29,6 +31,7 @@ def run(data_path, config_path, out_dir="data/output"):
     errors += check_types(df, columns_cfg)
     errors += check_numeric(df, columns_cfg)
     errors += check_strings(df, columns_cfg)
+    errors += check_dates(df, columns_cfg)
 
     errors = number_errors(errors)
 
