@@ -76,3 +76,11 @@ def test_load_config_ok(tmp_path):
     cfg = load_config(f)
     assert cfg["file"] == {}
     assert cfg["columns"]["note"] == {}          # tukša kolonna kļūst par {}
+
+
+def test_decimal_separator_validation():
+    assert validate_config({"file": {"decimal_separator": ";"}, "columns": {"x": {}}})
+    assert validate_config({"file": {"delimiter": ",", "decimal_separator": ","},
+                            "columns": {"x": {}}})
+    assert validate_config({"file": {"delimiter": ";", "decimal_separator": ","},
+                            "columns": {"x": {}}}) == []

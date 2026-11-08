@@ -39,4 +39,4 @@ def test_timeout_is_handled(monkeypatch):
     df = pd.DataFrame({"x": ["abc", "def"]})
     errors = check_strings(df, {"x": {"regex": "anything"}})
     assert len(errors) == 1                       # pēc pirmā taimauta kolonna tiek pārtraukta
-    assert "pārtraukta" in errors[0]["description"]
+    assert "aborted" in errors[0]["description"]

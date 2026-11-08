@@ -1,6 +1,7 @@
 file:
   type: csv
   delimiter: ";"
+  decimal_separator: ","
   encoding: utf-8
 
 columns:

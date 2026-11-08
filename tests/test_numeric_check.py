@@ -25,3 +25,9 @@ def test_precision_uses_original_text():
 def test_no_rules_no_checks():
     df = pd.DataFrame({"age": ["999"]})
     assert check_numeric(df, {"age": {"type": "integer"}}) == []
+
+def test_decimal_comma_precision_and_min():
+    cfg = {"price": {"type": "float", "min": 1, "precision": 2}}
+    df = pd.DataFrame({"price": ["1,5", "1,25", "1,255", "0,5"]})
+    errors = check_numeric(df, cfg, decimal_separator=",")
+    assert sorted(e["row"] for e in errors) == [4, 5]

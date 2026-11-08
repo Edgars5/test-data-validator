@@ -6,7 +6,7 @@ from validators.string_check import compile_pattern
 FILE_TYPES = {"csv", "excel", "text"}
 COLUMN_TYPES = {"string", "integer", "float", "date"}
 MATCH_MODES = {"strict", "lenient"}
-FILE_KEYS = {"type", "delimiter", "encoding", "sheet", "match_mode"}
+FILE_KEYS = {"type", "delimiter", "encoding", "sheet", "match_mode", "decimal_separator"}
 COLUMN_KEYS = {"required", "nullable", "unique", "type", "min", "max",
                "precision", "regex", "format", "min_date", "max_date"}
 BOOL_KEYS = ("required", "nullable", "unique")
@@ -49,6 +49,13 @@ def validate_file_section(file_cfg):
             problems.append(f"File: unknown encoding '{file_cfg['encoding']}'")
     if "match_mode" in file_cfg and file_cfg["match_mode"] not in MATCH_MODES:
         problems.append("File: 'match_mode' must be 'strict' or 'lenient'")
+
+    sep = file_cfg.get("decimal_separator")
+    if "decimal_separator" in file_cfg and sep not in (".", ","):
+        problems.append("File: 'decimal_separator' must be '.' or ','")
+    elif sep is not None and sep == file_cfg.get("delimiter"):
+        problems.append("File: 'decimal_separator' and 'delimiter' must be different")
+
     return problems
 
 

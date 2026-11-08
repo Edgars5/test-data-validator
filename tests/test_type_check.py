@@ -22,3 +22,10 @@ def test_date_uses_configured_format():
 def test_string_and_missing_type_are_skipped():
     df = pd.DataFrame({"a": ["x"], "b": ["y"]})
     assert check_types(df, {"a": {"type": "string"}, "b": {}}) == []
+
+def test_decimal_comma():
+    assert is_float("3,5", ",") and is_float("-0,25", ",") and is_float("7", ",")
+    assert not is_float("3.5", ",") and not is_float("3,5,1", ",")
+    df = pd.DataFrame({"p": ["1,5", "1.5"]})
+    errors = check_types(df, {"p": {"type": "float"}}, decimal_separator=",")
+    assert [e["row"] for e in errors] == [3]

@@ -16,5 +16,5 @@ def check_duplicates(df, columns_cfg, header_row=1):
                 others = ", ".join(str(x) for x in rows if x != r)
                 errors.append(make_error(
                     r, name, "uniqueness", value,
-                    f"Duplicate value '{value}' (repeated in {others}. column)"))
+                    f"Duplicate value '{value}' (repeated in {others}. row)"))
     return errors
