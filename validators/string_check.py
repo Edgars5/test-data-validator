@@ -33,9 +33,9 @@ def check_strings(df, columns_cfg, header_row=1):
             except TimeoutError:
                 errors.append(make_error(
                     row, name, "format", value,
-                    f"Regex pārbaude pārtraukta (pārāk ilga), šablons '{pattern}'"))
+                    f"Regex check aborted (took too long), pattern '{pattern}'"))
                 break                         # slikts šablons, nav jēgas turpināt kolonnu
             if not matched:
                 errors.append(make_error(row, name, "format", value,
-                                         f"Neatbilst šablonam '{pattern}'"))
+                                         f"Does not match the template '{pattern}'"))
     return errors

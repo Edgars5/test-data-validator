@@ -10,5 +10,5 @@ def check_nulls(df, columns_cfg, header_row=1):
         mask = df[name].str.strip() == ""
         for idx in df.index[mask]:
             errors.append(make_error(idx + header_row + 1, name, "completeness",
-                                     df.at[idx, name], "Nav vērtības"))
+                                     df.at[idx, name], "No value."))
     return errors

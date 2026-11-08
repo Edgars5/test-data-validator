@@ -28,11 +28,11 @@ def check_numeric(df, columns_cfg, header_row=1):
             number = Decimal(value.strip())
             if min_v is not None and number < Decimal(str(min_v)):
                 errors.append(make_error(row, name, "range", value,
-                                         f"Skaitlis par mazu (min {min_v})"))
+                                         f"Number too small (min {min_v})"))
             if max_v is not None and number > Decimal(str(max_v)):
                 errors.append(make_error(row, name, "range", value,
-                                         f"Skaitlis par lielu (max {max_v})"))
+                                         f"Number too large (max {max_v})"))
             if precision is not None and decimals_count(value) > precision:
                 errors.append(make_error(row, name, "precision", value,
-                                         f"Pārāk daudz ciparu aiz komata (max {precision})"))
+                                         f"Too many numbers behind comma (max {precision})"))
     return errors

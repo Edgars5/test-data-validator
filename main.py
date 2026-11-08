@@ -13,14 +13,13 @@ from validators.type_check import check_types
 from validators.numeric_check import check_numeric
 from validators.string_check import check_strings
 from validators.date_check import check_dates
-
+from loaders.config_loader import load_config
 
 
 
 def run(data_path, config_path, out_dir="data/output"):
-    with open(config_path, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f)
-    file_cfg, columns_cfg = cfg.get("file", {}), cfg["columns"]
+    cfg = load_config(config_path)
+    file_cfg, columns_cfg = cfg["file"], cfg["columns"]
 
     df = load_csv(data_path, file_cfg.get("delimiter", ","),
                   file_cfg.get("encoding", "utf-8"))
@@ -46,4 +45,8 @@ def run(data_path, config_path, out_dir="data/output"):
 
 
 if __name__ == "__main__":
-    run(sys.argv[1], sys.argv[2])
+    try:
+        run(sys.argv[1], sys.argv[2])
+    except ValueError as e:        # UMP01, UMP02, UMP03 u.c. saprotami paziņojumi
+        print(e)
+        sys.exit(1)

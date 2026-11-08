@@ -10,8 +10,8 @@ def number_errors(errors):
     result = []
     for n, e in enumerate(ordered, start=1):
         if e["row"] is None:
-            msg = f"Kļūda {n} - {e['description']} (kolonna {e['column']})."
+            msg = f"Error {n} - {e['description']} (column {e['column']})."
         else:
-            msg = f"Kļūda {n} - {e['description']} {e['row']}. rindā ar {e['column']}."
+            msg = f"Error {n} - {e['description']} {e['row']}. row {e['column']}."
         result.append({**e, "no": n, "message": msg})
     return result

@@ -7,7 +7,7 @@ def check_schema(df, columns_cfg):
     for name, rules in columns_cfg.items():
         if rules.get("required") and name not in df.columns:
             errors.append(make_error(None, name, "structural", "",
-                                     "Faila trūkst obligātās kolonnas"))
+                                     "File is missing obligatory column"))
     for col in df.columns:
         if col not in columns_cfg:
             warnings.append(f"Column '{col}' is in the file but not in config")

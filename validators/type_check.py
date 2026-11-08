@@ -33,9 +33,9 @@ def check_types(df, columns_cfg, header_row=1):
             continue
         fmt = rules.get("format", DEFAULT_DATE_FORMAT)
         checks = {
-            "integer": (is_integer, "Nav vesels skaitlis"),
-            "float": (is_float, "Nav decimālskaitlis"),
-            "date": (lambda v: is_date(v, fmt), f"Nepareizs datums (gaidāmais formāts {fmt})"),
+            "integer": (is_integer, "Not an integer"),
+            "float": (is_float, "Not a decimal number"),
+            "date": (lambda v: is_date(v, fmt), f"Incorrect date (expected format {fmt})"),
         }
         if col_type not in checks:
             continue                      # unknown types are rejected at config validation

@@ -1,8 +1,8 @@
 client_id;age;city;birth_date
 CL0001;25;Riga;2000-05-10
-;30;Liepaja;1950-01-01
+;30.50;Liepaja;1950-01-01
 CL0003;;Daugavpils;2999-12-31
-CL0001;30;Jelgava;10.05.2000
+CL0001;0;Jelgava;10.05.2000
 CL0005;abc;Bauska;2000-02-02
 CL0006;150;Cesis;2000-01-01
-CLX007;35;Rezekne;2020-02-05
+CLX007;-10;Rezekne;2020-02-05

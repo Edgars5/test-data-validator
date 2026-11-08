@@ -34,7 +34,7 @@ def write_report(errors, warnings, file_name, total_rows, out_path):
         ws2.append([e["no"], e["message"], e["row"], e["column"],
                     e["category"], e["value"]])
     ws2.freeze_panes = "A2"
-    for col, width in zip("ABCDEF", (6, 55, 8, 18, 16, 22)):
+    for col, width in zip("ABCDEF", (6, 75, 8, 18, 16, 22)):
         ws2.column_dimensions[col].width = width
 
     wb.save(out_path)
