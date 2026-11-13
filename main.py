@@ -4,6 +4,9 @@ from pathlib import Path
 
 from loaders.config_loader import load_config
 from loaders.csv_loader import load_csv
+from loaders.excel_loader import load_excel
+from loaders.column_matcher import match_columns
+
 from validators.common import number_errors
 from validators.schema_check import check_schema
 from validators.null_check import check_nulls
@@ -12,7 +15,10 @@ from validators.type_check import check_types
 from validators.numeric_check import check_numeric
 from validators.string_check import check_strings
 from validators.date_check import check_dates
+
 from report.excel_report import write_report
+
+
 
 USAGE = "Usage: python main.py <data_file> <config.yaml> [output_folder]"
 SUPPORTED = {".csv": "csv", ".txt": "text", ".xlsx": "excel"}
@@ -29,15 +35,16 @@ def detect_type(data_path, file_cfg):
 
 
 def load_data(data_path, file_cfg):
+    """Returns (DataFrame, header_row) where header_row is the row number in the file."""
     if not Path(data_path).is_file():
         raise ValueError(f"UMP01: File or configuration not found or not readable: {data_path}")
     file_type = detect_type(data_path, file_cfg)
     encoding = file_cfg.get("encoding", "utf-8")
-    if file_type == "csv":
-        return load_csv(data_path, file_cfg.get("delimiter", ","), encoding)
-    if file_type == "text":                       # pagaidām tas pats ielādētājs, cits noklusētais atdalītājs
-        return load_csv(data_path, file_cfg.get("delimiter", "\t"), encoding)
-    raise ValueError("UMP04: This file type is not supported yet")
+    if file_type == "excel":
+        return load_excel(data_path, file_cfg.get("sheet"), file_cfg.get("header_row"),
+                          file_cfg.get("decimal_separator", "."))
+    delimiter = file_cfg.get("delimiter", "\t" if file_type == "text" else ",")
+    return load_csv(data_path, delimiter, encoding), 1
 
 
 
@@ -47,17 +54,22 @@ def run(data_path, config_path, out_dir="data/output"):
 
     sep = file_cfg.get("decimal_separator", ".")
 
-    df = load_data(data_path, file_cfg)
+
+    df, header_row = load_data(data_path, file_cfg)
+    df, match_warnings = match_columns(df, columns_cfg, file_cfg.get("match_mode", "strict"))
 
     errors, warnings = check_schema(df, columns_cfg)
-    errors += check_nulls(df, columns_cfg)
-    errors += check_duplicates(df, columns_cfg)
-    errors += check_types(df, columns_cfg, decimal_separator=sep)
-    errors += check_numeric(df, columns_cfg, decimal_separator=sep)
-    errors += check_strings(df, columns_cfg)
-    errors += check_dates(df, columns_cfg)
+    warnings = match_warnings + warnings
+    h = header_row
+    errors += check_nulls(df, columns_cfg, h)
+    errors += check_duplicates(df, columns_cfg, h)
+    errors += check_types(df, columns_cfg, h, decimal_separator=sep)
+    errors += check_numeric(df, columns_cfg, h, decimal_separator=sep)
+    errors += check_strings(df, columns_cfg, h)
+    errors += check_dates(df, columns_cfg, h)
 
     errors = number_errors(errors)
+
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     out = Path(out_dir) / f"{Path(data_path).stem}_{stamp}.xlsx"
@@ -69,6 +81,9 @@ def run(data_path, config_path, out_dir="data/output"):
 
     for e in errors:
         print(e["message"])
+    for w in warnings:
+        print("Warning:", w)
+
     print(f"Done: {len(errors)} errors. Report: {out}")
 
 

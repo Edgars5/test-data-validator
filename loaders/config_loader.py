@@ -6,7 +6,8 @@ from validators.string_check import compile_pattern
 FILE_TYPES = {"csv", "excel", "text"}
 COLUMN_TYPES = {"string", "integer", "float", "date"}
 MATCH_MODES = {"strict", "lenient"}
-FILE_KEYS = {"type", "delimiter", "encoding", "sheet", "match_mode", "decimal_separator"}
+FILE_KEYS = {"type", "delimiter", "encoding", "sheet", "match_mode",
+             "decimal_separator", "header_row"}
 COLUMN_KEYS = {"required", "nullable", "unique", "type", "min", "max",
                "precision", "regex", "format", "min_date", "max_date"}
 BOOL_KEYS = ("required", "nullable", "unique")
@@ -55,6 +56,13 @@ def validate_file_section(file_cfg):
         problems.append("File: 'decimal_separator' must be '.' or ','")
     elif sep is not None and sep == file_cfg.get("delimiter"):
         problems.append("File: 'decimal_separator' and 'delimiter' must be different")
+
+    if "sheet" in file_cfg and not (isinstance(file_cfg["sheet"], str) and file_cfg["sheet"]):
+        problems.append("File: 'sheet' must be a text (put numbers in quotes)")
+    if "header_row" in file_cfg:
+        hr = file_cfg["header_row"]
+        if not isinstance(hr, int) or isinstance(hr, bool) or hr < 1:
+            problems.append("File: 'header_row' must be a whole number >= 1")
 
     return problems
 
