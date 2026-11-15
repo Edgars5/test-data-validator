@@ -1,6 +1,8 @@
-client_id	age	city
-CL0001	25	Riga
-	30	Liepaja
-CL0003		Daugavpils
-CL0001	30	Jelgava
-CL0005  abc Basuka
+client_id	age	city	birth_date
+CL0001	25	Riga	10.05.2000
+	30.50	Liepaja	01.01.1950
+CL0003		Daugavpils	31.12.2999
+CL0001	0	Jelgava	10.05.2000
+CL0005	abc	Bauska	02.02.2000
+CL0006	150	Cesis	01.01.2000
+CLX007	-10	Rezekne	05.02.2020

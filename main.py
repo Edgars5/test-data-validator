@@ -5,6 +5,7 @@ from pathlib import Path
 from loaders.config_loader import load_config
 from loaders.csv_loader import load_csv
 from loaders.excel_loader import load_excel
+from loaders.text_loader import load_text
 from loaders.column_matcher import match_columns
 
 from validators.common import number_errors
@@ -43,8 +44,9 @@ def load_data(data_path, file_cfg):
     if file_type == "excel":
         return load_excel(data_path, file_cfg.get("sheet"), file_cfg.get("header_row"),
                           file_cfg.get("decimal_separator", "."))
-    delimiter = file_cfg.get("delimiter", "\t" if file_type == "text" else ",")
-    return load_csv(data_path, delimiter, encoding), 1
+    if file_type == "text":
+        return load_text(data_path, file_cfg.get("delimiter"), encoding), 1
+    return load_csv(data_path, file_cfg.get("delimiter", ","), encoding), 1
 
 
 
