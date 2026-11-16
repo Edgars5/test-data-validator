@@ -4,10 +4,9 @@ from pathlib import Path
 
 from loaders.config_loader import load_config
 from loaders.csv_loader import load_csv
-from loaders.excel_loader import load_excel
 from loaders.text_loader import load_text
+from loaders.excel_loader import load_excel
 from loaders.column_matcher import match_columns
-
 from validators.common import number_errors
 from validators.schema_check import check_schema
 from validators.null_check import check_nulls
@@ -16,7 +15,6 @@ from validators.type_check import check_types
 from validators.numeric_check import check_numeric
 from validators.string_check import check_strings
 from validators.date_check import check_dates
-
 from report.excel_report import write_report
 
 
@@ -50,12 +48,11 @@ def load_data(data_path, file_cfg):
 
 
 
-def run(data_path, config_path, out_dir="data/output"):
-    cfg = load_config(config_path)
-    file_cfg, columns_cfg = cfg["file"], cfg["columns"]
-
+def validate_file(data_path, cfg, out_dir="data/output"):
+    """Whole pipeline for an already validated config dict. Used by the CLI and the GUI."""
+    file_cfg = cfg.get("file") or {}
+    columns_cfg = cfg["columns"]
     sep = file_cfg.get("decimal_separator", ".")
-
 
     df, header_row = load_data(data_path, file_cfg)
     df, match_warnings = match_columns(df, columns_cfg, file_cfg.get("match_mode", "strict"))
@@ -69,9 +66,7 @@ def run(data_path, config_path, out_dir="data/output"):
     errors += check_numeric(df, columns_cfg, h, decimal_separator=sep)
     errors += check_strings(df, columns_cfg, h)
     errors += check_dates(df, columns_cfg, h)
-
     errors = number_errors(errors)
-
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     out = Path(out_dir) / f"{Path(data_path).stem}_{stamp}.xlsx"
@@ -81,12 +76,19 @@ def run(data_path, config_path, out_dir="data/output"):
     except PermissionError:
         raise ValueError(f"UMP05: No permission to write to folder '{out_dir}'")
 
-    for e in errors:
-        print(e["message"])
-    for w in warnings:
-        print("Warning:", w)
+    return {"errors": errors, "warnings": warnings, "rows": len(df),
+            "header_row": header_row, "report_path": out,
+            "file_name": Path(data_path).name}
 
-    print(f"Done: {len(errors)} errors. Report: {out}")
+
+def run(data_path, config_path, out_dir="data/output"):
+    cfg = load_config(config_path)
+    result = validate_file(data_path, cfg, out_dir)
+    for e in result["errors"]:
+        print(e["message"])
+    for w in result["warnings"]:
+        print("Warning:", w)
+    print(f"Done: {len(result['errors'])} errors. Report: {result['report_path']}")
 
 
 if __name__ == "__main__":
@@ -95,6 +97,6 @@ if __name__ == "__main__":
         sys.exit(2)
     try:
         run(*sys.argv[1:4])
-    except ValueError as e:
+    except ValueError as e:                       # UMP
         print(e)
         sys.exit(1)
