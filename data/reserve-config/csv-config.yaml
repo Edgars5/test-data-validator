@@ -1,7 +1,7 @@
 file:
   type: csv
   delimiter: ";"
-  decimal_separator: "."
+  decimal_separator: ","
   encoding: utf-8
 
 columns:
@@ -15,10 +15,9 @@ columns:
     required: true
     nullable: false
     unique: false
-    type: float
+    type: integer
     min: 0
     max: 120
-    precision: 2
   birth_date:
     required: false
     nullable: true
@@ -26,10 +25,3 @@ columns:
     format: "%Y-%m-%d"
     min_date: "2000-01-01"
     max_date: today
-  money:
-    required: true
-    nullable: false
-    unique: false
-    type: integer
-    min: -100
-    max: 500
