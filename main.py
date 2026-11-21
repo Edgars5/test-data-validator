@@ -48,26 +48,44 @@ def load_data(data_path, file_cfg):
 
 
 
-def validate_file(data_path, cfg, out_dir="data/output"):
-    """Whole pipeline for an already validated config dict. Used by the CLI and the GUI."""
+def validate_file(data_path, cfg, out_dir="data/output", progress=None):
+    """Whole pipeline for an already validated config dict. Used by the CLI and the GUI.
+
+    progress is optional: a function progress(fraction, text), called between the stages.
+    """
+    def step(fraction, text):
+        if progress:                      # only report if someone is listening
+            progress(fraction, text)
+
     file_cfg = cfg.get("file") or {}
     columns_cfg = cfg["columns"]
     sep = file_cfg.get("decimal_separator", ".")
 
+    step(0.0, "Loading file...")
     df, header_row = load_data(data_path, file_cfg)
+
+    step(0.2, "Matching columns...")
     df, match_warnings = match_columns(df, columns_cfg, file_cfg.get("match_mode", "strict"))
 
+    step(0.3, "Checking structure...")
     errors, warnings = check_schema(df, columns_cfg)
     warnings = match_warnings + warnings
+
     h = header_row
-    errors += check_nulls(df, columns_cfg, h)
-    errors += check_duplicates(df, columns_cfg, h)
-    errors += check_types(df, columns_cfg, h, decimal_separator=sep)
-    errors += check_numeric(df, columns_cfg, h, decimal_separator=sep)
-    errors += check_strings(df, columns_cfg, h)
-    errors += check_dates(df, columns_cfg, h)
+    checks = [
+        ("Checking empty values...", lambda: check_nulls(df, columns_cfg, h)),
+        ("Checking duplicates...", lambda: check_duplicates(df, columns_cfg, h)),
+        ("Checking data types...", lambda: check_types(df, columns_cfg, h, decimal_separator=sep)),
+        ("Checking numbers...", lambda: check_numeric(df, columns_cfg, h, decimal_separator=sep)),
+        ("Checking text patterns...", lambda: check_strings(df, columns_cfg, h)),
+        ("Checking dates...", lambda: check_dates(df, columns_cfg, h)),
+    ]
+    for i, (label, check) in enumerate(checks):
+        step(0.35 + 0.5 * i / len(checks), label)    # moves from 35% towards 85%
+        errors += check()
     errors = number_errors(errors)
 
+    step(0.9, "Writing report...")
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     out = Path(out_dir) / f"{Path(data_path).stem}_{stamp}.xlsx"
     try:
@@ -76,6 +94,7 @@ def validate_file(data_path, cfg, out_dir="data/output"):
     except PermissionError:
         raise ValueError(f"UMP05: No permission to write to folder '{out_dir}'")
 
+    step(1.0, "Done")
     return {"errors": errors, "warnings": warnings, "rows": len(df),
             "header_row": header_row, "report_path": out,
             "file_name": Path(data_path).name}

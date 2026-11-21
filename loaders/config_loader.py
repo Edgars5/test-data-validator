@@ -4,7 +4,7 @@ from validators.date_check import resolve_limit
 from validators.string_check import compile_pattern
 
 FILE_TYPES = {"csv", "excel", "text"}
-COLUMN_TYPES = {"string", "integer", "float", "date"}
+COLUMN_TYPES = {"string", "integer", "float", "date", "datetime", "boolean"}
 MATCH_MODES = {"strict", "lenient"}
 FILE_KEYS = {"type", "delimiter", "encoding", "sheet", "match_mode",
              "decimal_separator", "header_row"}
@@ -116,8 +116,16 @@ def validate_column(name, rules):
 
     # date rules
     has_date_rule = any(k in rules for k in ("format", "min_date", "max_date"))
-    if has_date_rule and col_type != "date":
-        problems.append(p + "'format', 'min_date' and 'max_date' require type date")
+
+    if col_type == "datetime":
+        for key in ("min_date", "max_date"):
+            if key in rules:
+                problems.append(p + f"'{key}' is not supported for type datetime (use type date)")
+        if "format" in rules and not valid_date_format(rules["format"]):
+            problems.append(p + f"invalid date format '{rules['format']}'")
+    elif has_date_rule and col_type != "date":
+        problems.append(p + "'format', 'min_date' and 'max_date' require type date "
+                            "(format also works with datetime)")
     elif col_type == "date":
         fmt = rules.get("format", "%Y-%m-%d")
         if not valid_date_format(fmt):

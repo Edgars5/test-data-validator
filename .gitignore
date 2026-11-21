@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project-specific
+*.bak
+wheels/
+data/output/*
+!data/output/.gitkeep

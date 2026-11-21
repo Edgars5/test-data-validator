@@ -29,3 +29,11 @@ def test_one_planted_error_per_category(tmp_path):
                       "format": 2, "range": 2, "precision": 1}
     assert result["rows"] == 4 and result["header_row"] == 1
     assert result["report_path"].exists()
+
+
+def test_progress_callback_reaches_one(tmp_path):
+    f = tmp_path / "d.csv"
+    f.write_text(CSV, encoding="utf-8")
+    calls = []
+    validate_file(str(f), CFG, str(tmp_path / "out"), progress=lambda x, t: calls.append(x))
+    assert calls[-1] == 1.0 and calls == sorted(calls)

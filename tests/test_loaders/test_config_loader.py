@@ -84,3 +84,7 @@ def test_decimal_separator_validation():
                             "columns": {"x": {}}})
     assert validate_config({"file": {"delimiter": ";", "decimal_separator": ","},
                             "columns": {"x": {}}}) == []
+
+def test_new_types_in_config():
+    assert validate_config({"columns": {"a": {"type": "boolean"}, "b": {"type": "datetime", "format": "%d.%m.%Y %H:%M"}}}) == []
+    assert any("not supported" in p for p in bad({"type": "datetime", "max_date": "today"}))

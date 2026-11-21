@@ -1,7 +1,7 @@
 import pandas as pd
 import yaml
 
-TYPES = ["string", "integer", "float", "date"]
+TYPES = ["string", "integer", "float", "date", "datetime", "boolean"]
 RULE_COLUMNS = ["column", "required", "nullable", "unique", "type", "min", "max",
                 "precision", "regex", "format", "min_date", "max_date"]
 TEXT_KEYS = ("regex", "format", "min_date", "max_date")

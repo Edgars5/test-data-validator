@@ -29,3 +29,15 @@ def test_decimal_comma():
     df = pd.DataFrame({"p": ["1,5", "1.5"]})
     errors = check_types(df, {"p": {"type": "float"}}, decimal_separator=",")
     assert [e["row"] for e in errors] == [3]
+
+
+from validators.type_check import is_boolean, is_datetime
+
+def test_boolean_and_datetime():
+    assert is_boolean("TRUE") and is_boolean("no") and is_boolean("1") and not is_boolean("maybe")
+    assert is_datetime("2025-12-31 14:30:00") and is_datetime("2025-12-31")
+    assert not is_datetime("31.12.2025 14:30")
+    assert is_datetime("31.12.2025 14:30", "%d.%m.%Y %H:%M")
+    df = pd.DataFrame({"b": ["yes", "x", ""]})
+    errors = check_types(df, {"b": {"type": "boolean"}})
+    assert [e["row"] for e in errors] == [3]

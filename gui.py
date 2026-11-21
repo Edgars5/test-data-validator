@@ -1,5 +1,8 @@
 import shutil
 import tempfile
+import os
+import subprocess
+import sys
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
@@ -7,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 import yaml
+
 from openpyxl import load_workbook
 
 from loaders.config_loader import validate_config
@@ -21,7 +25,7 @@ XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 st.set_page_config(page_title="DQ Validator", layout="wide")
 
-for key, value in {"rules_version": 0, "headers": [], "loaded_columns": {}, "result": None,
+for key, value in {"rules_version": 0, "out_dir": OUT_DIR, "headers": [], "loaded_columns": {}, "result": None,
                    "cfg_path": "config.yaml", "opt_encoding": "utf-8-sig",
                    "opt_decsep": ".", "opt_match": "strict", "opt_delimiter": "",
                    "opt_manual_header": False, "opt_header_row": 1}.items():
@@ -63,20 +67,18 @@ def set_if_valid(widget_key, value, allowed=None):
         st.session_state[widget_key] = value
 
 
-def apply_loaded_config():
-    path = st.session_state.cfg_path
-    try:
-        with open(path, encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
-        if not isinstance(cfg, dict):
-            raise ValueError("not a YAML mapping")
-    except (OSError, UnicodeDecodeError, yaml.YAMLError, ValueError) as e:
-        st.session_state.cfg_msg = ("error", f"UMP01/UMP02: cannot load '{path}': {e}")
-        return
+
+def apply_config(cfg, label):
+    if not isinstance(cfg, dict):
+        raise ValueError("not a YAML mapping")
     file_cfg = cfg.get("file") or {}
     columns = cfg.get("columns") or {}
+
+    new_columns = {str(k): (v if isinstance(v, dict) else {}) for k, v in columns.items()}
     st.session_state.loaded_columns = {
         str(k): (v if isinstance(v, dict) else {}) for k, v in columns.items()}
+    st.session_state.loaded_columns = new_columns
+
     if "delimiter" in file_cfg:
         set_if_valid("opt_delimiter", str(file_cfg["delimiter"]))
     set_if_valid("opt_encoding", file_cfg.get("encoding"), ENCODINGS)
@@ -84,11 +86,26 @@ def apply_loaded_config():
     set_if_valid("opt_match", file_cfg.get("match_mode"), MATCH_MODES)
     set_if_valid("opt_sheet", file_cfg.get("sheet"), st.session_state.get("sheet_names", []))
     hr = file_cfg.get("header_row")
+
     if isinstance(hr, int) and not isinstance(hr, bool) and hr >= 1:
         st.session_state.opt_manual_header = True
         st.session_state.opt_header_row = hr
+
     reset_rules(st.session_state.headers)
-    st.session_state.cfg_msg = ("success", f"Loaded '{path}' ({len(columns)} columns)")
+
+    st.session_state.cfg_msg = ("success", f"Loaded {label} ({len(columns)} columns)")
+
+
+def apply_uploaded_config():
+    up = st.session_state.get("cfg_upload")
+    if up is None:
+        return
+    try:
+        apply_config(yaml.safe_load(up.getvalue().decode("utf-8-sig")), f"'{up.name}'")
+        st.session_state.cfg_path = up.name
+    except (UnicodeDecodeError, yaml.YAMLError, ValueError) as e:
+        st.session_state.cfg_msg = ("error", f"UMP02: cannot load '{up.name}': {e}")
+
 
 
 def show_summary(result):
@@ -123,6 +140,16 @@ def show_summary(result):
                        file_name=Path(result["report_path"]).name, mime=XLSX_MIME)
     st.caption(f"Report also saved to {result['report_path']}")
 
+
+def pick_folder():
+    """Opens a native folder dialog (tkinter ships with Python) in a separate process."""
+    code = ("import tkinter as tk\nfrom tkinter import filedialog\n"
+            "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True)\n"
+            "print(filedialog.askdirectory())")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, encoding="utf-8",
+                         env={**os.environ, "PYTHONIOENCODING": "utf-8"}).stdout.strip()
+    if out:
+        st.session_state.out_dir = out
 
 
 
@@ -188,9 +215,8 @@ if st.session_state.get("sig") != sig:
 
 # ---------- 2. rules ----------
 st.header("2. Rules")
-a1, a2 = st.columns([4, 1], vertical_alignment="bottom")
-a1.text_input("Config file", key="cfg_path")
-a2.button("Load", on_click=apply_loaded_config)
+st.file_uploader("Config file (YAML)", type=["yaml", "yml"], key="cfg_upload",
+                 on_change=apply_uploaded_config)
 msg = st.session_state.pop("cfg_msg", None)
 if msg:
     (st.error if msg[0] == "error" else st.success)(msg[1])
@@ -223,6 +249,18 @@ except ValueError as e:
 if problems:
     st.warning("Config problems:\n\n" + "\n".join(f"- {p}" for p in problems))
 
+
+
+o1, o2 = st.columns([4, 1], vertical_alignment="bottom")
+o1.text_input("Report folder", key="out_dir",
+              help="Created if it does not exist. Empty = data/output")
+o2.button("Browse...", on_click=pick_folder)
+
+
+
+st.caption(f"Save writes to '{st.session_state.cfg_path}' in the program folder "
+           f"(the old file is backed up as .bak). Download YAML saves anywhere you choose.")
+
 b1, b2, b3 = st.columns(3)
 if b1.button("Save to config file", disabled=cfg is None):
     path = Path(st.session_state.cfg_path)
@@ -242,14 +280,23 @@ run = b3.button("Run validation", type="primary", disabled=bool(problems))
 
 # ---------- 3. run and summary ----------
 if run:
+    bar = st.progress(0.0, text="Starting...")
+
+    def update_bar(fraction, text):          # this is the callback
+        bar.progress(fraction, text=text)
+
     try:
-        with st.spinner("Validating..."), tempfile.TemporaryDirectory() as tmp:
-            result = validate_file(to_temp(data, uploaded.name, tmp), cfg, OUT_DIR)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = validate_file(to_temp(data, uploaded.name, tmp), cfg,
+                                   st.session_state.out_dir.strip() or OUT_DIR,
+                                   progress=update_bar)
             result["report_bytes"] = Path(result["report_path"]).read_bytes()
         st.session_state.result = result
     except ValueError as e:
         st.session_state.result = None
         st.error(str(e))
+    finally:
+        bar.empty()                          # remove the bar when finished
 
 if st.session_state.result:
     st.header("3. Summary")
