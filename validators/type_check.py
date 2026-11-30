@@ -51,8 +51,8 @@ def check_types(df, columns_cfg, header_row=1, decimal_separator="."):
             "integer": (is_integer, "Not an integer"),
             "float": (lambda v: is_float(v, decimal_separator), "Not decimal"),
             "date": (lambda v: is_date(v, fmt), f"Incorrect date (expected format {fmt})"),
-            "boolean": (is_boolean, "Nav loģiskā vērtība (true/false, yes/no, 1/0)"),
-            "datetime": (lambda v: is_datetime(v, dt_fmt), "Nepareizs datums un laiks"),
+            "boolean": (is_boolean, "Not a logical value (true/false, yes/no, 1/0)"),
+            "datetime": (lambda v: is_datetime(v, dt_fmt), "Incorrect date and time"),
         }
 
         if col_type not in checks:
