@@ -1,4 +1,3 @@
-import shutil
 import tempfile
 import os
 import subprocess
@@ -26,7 +25,7 @@ XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 st.set_page_config(page_title="DQ Validator", layout="wide")
 
 for key, value in {"rules_version": 0, "out_dir": OUT_DIR, "headers": [], "loaded_columns": {}, "result": None,
-                   "cfg_path": "config.yaml", "opt_encoding": "utf-8-sig",
+                    "opt_encoding": "utf-8-sig",
                    "opt_decsep": ".", "opt_match": "strict", "opt_delimiter": "",
                    "opt_manual_header": False, "opt_header_row": 1}.items():
     st.session_state.setdefault(key, value)
@@ -102,7 +101,6 @@ def apply_uploaded_config():
         return
     try:
         apply_config(yaml.safe_load(up.getvalue().decode("utf-8-sig")), f"'{up.name}'")
-        st.session_state.cfg_path = up.name
     except (UnicodeDecodeError, yaml.YAMLError, ValueError) as e:
         st.session_state.cfg_msg = ("error", f"UMP02: cannot load '{up.name}': {e}")
 
@@ -258,20 +256,9 @@ o2.button("Browse...", on_click=pick_folder)
 
 
 
-st.caption(f"Save writes to '{st.session_state.cfg_path}' in the program folder "
-           f"(the old file is backed up as .bak). Download YAML saves anywhere you choose.")
+b2, b3 = st.columns(2)
 
-b1, b2, b3 = st.columns(3)
-if b1.button("Save to config file", disabled=cfg is None):
-    path = Path(st.session_state.cfg_path)
-    try:
-        if path.exists():
-            shutil.copy2(path, path.with_name(path.name + ".bak"))
-        path.write_text(dump_config(cfg["file"], cfg["columns"]), encoding="utf-8")
-        st.success(f"Saved to '{path}'" + (" (with problems, see above)" if problems else ""))
-    except OSError as e:
-        st.error(f"UMP05: No permission to write '{path}': {e}")
-b2.download_button("Download YAML",
+b2.download_button("Save config (download YAML)",
                    data=dump_config(cfg["file"], cfg["columns"]) if cfg else "",
                    file_name="config.yaml", mime="text/yaml", disabled=cfg is None)
 run = b3.button("Run validation", type="primary", disabled=bool(problems))
